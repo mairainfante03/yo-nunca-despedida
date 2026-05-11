@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Yo Nunca · Despedida</title>
+<script src="/socket.io/socket.io.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --pk: #c9748a; --pkd: #a3556a; --pkl: #fbeef2; --pkm: #f4c0d1; --rose: #7a3348;
+    --gold: #c9963a; --goldl: #fdf5e4;
+    --bg: #ffffff; --bg2: #faf8f8; --text: #1a1a1a; --text2: #666; --text3: #aaa;
+    --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.14); --r: 14px; --rsm: 8px;
+  }
+  html, body { min-height: 100vh; font-family: 'DM Sans', sans-serif; background: var(--bg2); color: var(--text); }
+
+  .screen { display: none; flex-direction: column; min-height: 100vh; }
+  .screen.on { display: flex; }
+
+  .hero { background: var(--pk); padding: 52px 24px 32px; text-align: center; }
+  .hero-icon { font-size: 48px; margin-bottom: 14px; }
+  .hero-title { font-family: 'Playfair Display', serif; font-size: 38px; font-style: italic; color: #fff; line-height: 1.1; margin-bottom: 6px; }
+  .hero-sub { font-size: 12px; color: rgba(255,255,255,0.65); letter-spacing: 2.5px; text-transform: uppercase; }
+
+  .body { padding: 22px 20px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  .card { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 18px 16px; }
+  .clabel { font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+
+  input[type=text] {
+    width: 100%; padding: 13px 16px; border-radius: var(--rsm);
+    border: 1px solid var(--border2); font-size: 15px;
+    font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); outline: none;
+  }
+  input[type=text]:focus { border-color: var(--pk); }
+
+  .btn { width: 100%; padding: 15px; border-radius: 50px; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 500; cursor: pointer; border: none; transition: opacity .15s; }
+  .btn:active { opacity: .8; }
+  .btn-pk { background: var(--pk); color: #fff; }
+  .btn-pk:disabled { opacity: .4; cursor: default; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--text2); border-radius: var(--r); padding: 13px; font-family: 'DM Sans', sans-serif; font-size: 15px; cursor: pointer; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .code-box { background: var(--pkl); border: 1px solid var(--pkm); border-radius: var(--r); padding: 20px; text-align: center; }
+  .code-lbl { font-size: 11px; color: var(--pkd); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .code-val { font-size: 42px; font-weight: 500; color: var(--rose); letter-spacing: 8px; }
+  .code-hint { font-size: 12px; color: var(--pkd); margin-top: 6px; }
+
+  .plist { display: flex; flex-direction: column; gap: 8px; }
+  .pitem { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--bg2); border-radius: var(--rsm); }
+  .av { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; flex-shrink: 0; }
+  .av0{background:#fbeef2;color:#a3556a} .av1{background:#e8f0ff;color:#2a5ab8}
+  .av2{background:#eef8ee;color:#2a7a2a} .av3{background:#fff8e6;color:#8a6020}
+  .av4{background:#f0ecff;color:#5c3ab8} .av5{background:#ffecea;color:#b83030}
+  .av6{background:#e6f8f5;color:#1a7a6a} .av7{background:#fff3ea;color:#b86020}
+  .pname { flex: 1; font-size: 14px; }
+  .host-tag { font-size: 11px; background: var(--pkl); color: var(--pkd); padding: 2px 9px; border-radius: 20px; border: 0.5px solid var(--pkm); }
+
+  .notice { font-size: 13px; color: var(--text2); text-align: center; line-height: 1.7; }
+  .err { font-size: 13px; color: #c0392b; text-align: center; min-height: 18px; }
+
+  /* GAME HEADER */
+  .ghead { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 14px 20px 10px; }
+  .ghead-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .ghead-title { font-family: 'Playfair Display', serif; font-size: 18px; font-style: italic; color: var(--text); }
+  .dpill { background: var(--pkl); border: 0.5px solid var(--pkm); border-radius: 50px; padding: 4px 12px; font-size: 12px; font-weight: 500; color: var(--rose); }
+  .prog { height: 3px; background: var(--border); border-radius: 3px; }
+  .prog-f { height: 100%; background: var(--pk); border-radius: 3px; transition: width .4s; }
+
+  .qcard { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 24px 18px; }
+  .q-yo { font-size: 12px; color: var(--text3); font-style: italic; margin-bottom: 6px; }
+  .q-txt { font-family: 'Playfair Display', serif; font-size: 21px; color: var(--text); line-height: 1.45; }
+  .q-pen { margin-top: 14px; background: var(--pkl); border: 0.5px solid var(--pkm); border-radius: var(--rsm); padding: 8px 12px; font-size: 13px; color: var(--rose); }
+
+  .vbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .vbtn { padding: 17px 10px; border-radius: var(--r); cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 500; border: 1px solid; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .1s; }
+  .vbtn:active { transform: scale(0.96); }
+  .vbtn:disabled { opacity: .35; cursor: default; }
+  .vbtn-y { background: var(--pkl); border-color: var(--pkm); color: var(--rose); }
+  .vbtn-n { background: var(--bg2); border-color: var(--border2); color: var(--text2); }
+  .voted-msg { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r); padding: 16px; text-align: center; font-size: 14px; color: var(--text2); }
+
+  .vchips-card { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { font-size: 13px; padding: 5px 12px; border-radius: 50px; }
+  .c-yes { background: var(--pkl); color: var(--rose); border: 0.5px solid var(--pkm); }
+  .c-no { background: var(--bg2); color: var(--text3); border: 0.5px solid var(--border); }
+  .c-wait { background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border2); }
+
+  /* RESULTS */
+  .rcard { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 18px 16px; }
+  .confess { background: var(--goldl); border: 0.5px solid #e8d8a0; border-radius: var(--rsm); padding: 12px 14px; font-size: 13px; color: #6a4e15; line-height: 1.7; margin-bottom: 14px; }
+  .srow { display: flex; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--border); gap: 10px; font-size: 14px; }
+  .srow:last-child { border-bottom: none; }
+  .sname { flex: 1; color: var(--text); }
+  .sbar-w { flex: 2; height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .sbar { height: 100%; background: var(--pk); border-radius: 4px; }
+  .sn { color: var(--pk); font-weight: 500; min-width: 22px; text-align: right; }
+
+  .spin-wrap { text-align: center; padding: 18px 0; }
+  .spin { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--pkm); border-top-color: var(--pk); border-radius: 50%; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* END */
+  .end-wrap { padding: 36px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; flex: 1; }
+  .end-icon { font-size: 56px; }
+  .end-title { font-family: 'Playfair Display', serif; font-size: 30px; font-style: italic; color: var(--text); }
+  .end-sub { font-size: 14px; color: var(--text2); line-height: 1.7; }
+  .wbanner { background: var(--pk); border-radius: var(--r); padding: 20px 22px; width: 100%; }
+  .wlbl { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.65); margin-bottom: 4px; }
+  .wname { font-family: 'Playfair Display', serif; font-size: 26px; font-style: italic; color: #fff; }
+  .wscore { font-size: 13px; color: rgba(255,255,255,.75); margin-top: 4px; }
+  .flist { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 16px; width: 100%; }
+  .frow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; }
+  .frow:last-child { border-bottom: none; }
+  .frank { color: var(--text3); font-size: 13px; width: 24px; }
+  .fname { flex: 1; color: var(--text); }
+  .fn { color: var(--pk); font-weight: 500; }
+
+  .rules-box { background: var(--goldl); border: 0.5px solid #e8d8a0; border-radius: var(--r); padding: 14px 16px; }
+  .rules-title { font-size: 13px; font-weight: 500; color: var(--gold); margin-bottom: 8px; }
+  .rules-list { list-style: none; }
+  .rules-list li { font-size: 13px; color: #6a4e15; padding: 3px 0 3px 14px; position: relative; line-height: 1.5; }
+  .rules-list li::before { content: '·'; position: absolute; left: 4px; color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="s-home" class="screen on">
+  <div class="hero">
+    <div class="hero-icon">🥂</div>
+    <div class="hero-title">Yo nunca...</div>
+    <div class="hero-sub">Despedida de soltera · Multijugador</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="clabel">Tu nombre</div>
+      <input type="text" id="inp-name" placeholder="¿Cómo te llamas?" maxlength="16" />
+    </div>
+    <div class="rules-box">
+      <div class="rules-title">🥂 Cómo jugar</div>
+      <ul class="rules-list">
+        <li>Una crea la sala y comparte el código de 4 letras.</li>
+        <li>Las demás se unen desde su propio celular.</li>
+        <li>Cada una vota en privado: ¿sí lo hice o nunca?</li>
+        <li>Cuando todas votan, se revelan los resultados.</li>
+        <li>¡La más atrevida gana!</li>
+      </ul>
+    </div>
+    <div class="row2">
+      <button class="btn-ghost" onclick="showCreate()">Crear sala</button>
+      <button class="btn-ghost" onclick="showJoin()">Unirse</button>
+    </div>
+    <p id="home-err" class="err"></p>
+  </div>
+</div>
+
+<!-- CREATE / LOBBY (host) -->
+<div id="s-lobby-host" class="screen">
+  <div class="hero" style="padding-top:44px">
+    <div class="hero-icon">🎉</div>
+    <div class="hero-title">Tu sala</div>
+    <div class="hero-sub">COMPARTE EL CÓDIGO</div>
+  </div>
+  <div class="body">
+    <div class="code-box">
+      <div class="code-lbl">Código de sala</div>
+      <div class="code-val" id="code-display">----</div>
+      <div class="code-hint">Compártelo por WhatsApp con las demás</div>
+    </div>
+    <div class="card">
+      <div class="clabel">Jugadoras (<span id="host-pcount">0</span>/8)</div>
+      <div class="plist" id="host-plist"></div>
+    </div>
+    <p class="notice">Espera a que todas se unan, luego inicia el juego.</p>
+    <button class="btn btn-pk" id="btn-start" onclick="startGame()">Iniciar juego</button>
+  </div>
+</div>
+
+<!-- LOBBY (guest) -->
+<div id="s-lobby-guest" class="screen">
+  <div class="hero" style="padding-top:44px">
+    <div class="hero-icon">⏳</div>
+    <div class="hero-title">En sala</div>
+    <div class="hero-sub" id="guest-room-label">SALA ----</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="clabel">Jugadoras conectadas</div>
+      <div class="plist" id="guest-plist"></div>
+    </div>
+    <p class="notice">Esperando que la anfitriona inicie el juego...</p>
+  </div>
+</div>
+
+<!-- JOIN -->
+<div id="s-join" class="screen">
+  <div class="hero" style="padding-top:44px">
+    <div class="hero-icon">🔑</div>
+    <div class="hero-title">Unirse</div>
+    <div class="hero-sub">INGRESA EL CÓDIGO</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="clabel">Código de 4 letras</div>
+      <input type="text" id="inp-code" placeholder="ej. ROSA" maxlength="4"
+        style="text-transform:uppercase;font-size:26px;letter-spacing:6px;text-align:center;font-weight:500" />
+    </div>
+    <p id="join-err" class="err"></p>
+    <button class="btn btn-pk" onclick="joinRoom()">Entrar a la sala</button>
+    <button class="btn-ghost" onclick="go('s-home')" style="margin-top:6px">Volver</button>
+  </div>
+</div>
+
+<!-- QUESTION -->
+<div id="s-question" class="screen">
+  <div class="ghead">
+    <div class="ghead-row">
+      <span class="ghead-title">Yo nunca...</span>
+      <div class="dpill">🥂 <span id="q-drinks">0 tragos</span></div>
+    </div>
+    <div class="prog"><div class="prog-f" id="q-prog" style="width:0%"></div></div>
+  </div>
+  <div class="body">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;font-weight:500;color:var(--pk);letter-spacing:1px" id="q-num">PREGUNTA 01</span>
+      <span style="font-size:12px;color:var(--text3)" id="q-of">1 de 20</span>
+    </div>
+    <div class="qcard">
+      <div class="q-yo">Yo nunca...</div>
+      <div class="q-txt" id="q-text">—</div>
+      <div class="q-pen" id="q-pen"></div>
+    </div>
+    <div id="vote-area"></div>
+    <div class="vchips-card">
+      <div class="clabel">Votos</div>
+      <div class="chips" id="vote-chips"></div>
+    </div>
+    <div id="host-next-q" style="display:none">
+      <button class="btn btn-pk" onclick="nextQ()">Ver resultados →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="s-results" class="screen">
+  <div class="ghead">
+    <div class="ghead-row">
+      <span class="ghead-title">Resultados</span>
+      <div class="dpill">🥂 <span id="r-drinks">0 tragos</span></div>
+    </div>
+    <div class="prog"><div class="prog-f" id="r-prog" style="width:0%"></div></div>
+  </div>
+  <div class="body">
+    <div class="qcard">
+      <div class="q-yo">Yo nunca...</div>
+      <div class="q-txt" id="r-q-text">—</div>
+    </div>
+    <div class="rcard">
+      <div class="confess" id="r-confess"></div>
+      <div class="chips" id="r-chips" style="margin-bottom:16px"></div>
+      <div class="clabel" style="margin-bottom:8px">Marcador</div>
+      <div id="r-scores"></div>
+    </div>
+    <div id="r-host-next" style="display:none">
+      <button class="btn btn-pk" onclick="nextQ()"><span id="r-next-lbl">Siguiente pregunta →</span></button>
+    </div>
+    <div id="r-waiting" class="spin-wrap" style="display:none">
+      <div class="spin"></div>
+      <p style="font-size:13px;color:var(--text2);margin-top:8px">Esperando a la anfitriona...</p>
+    </div>
+  </div>
+</div>
+
+<!-- END -->
+<div id="s-end" class="screen">
+  <div class="end-wrap">
+    <div class="end-icon">🏆</div>
+    <div class="end-title">¡Fin del juego!</div>
+    <div class="end-sub" id="end-sub"></div>
+    <div class="wbanner">
+      <div class="wlbl">La más atrevida</div>
+      <div class="wname" id="end-winner"></div>
+      <div class="wscore" id="end-wscore"></div>
+    </div>
+    <div class="flist" id="end-final"></div>
+    <button class="btn btn-pk" onclick="location.reload()">Jugar de nuevo 🥂</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {t:"he besado a alguien en una despedida de soltera.",p:"1 trago",c:"¿Fue alguien del grupo? El grupo exige la verdad."},
+  {t:"llegué a una boda más borracha que la novia.",p:"2 tragos",c:"¿Quién recuerda lo que pasó esa noche?"},
+  {t:"he bailado encima de una mesa o barra en una fiesta.",p:"1 trago",c:"¡Demuéstralo con un mini baile ahora mismo!"},
+  {t:"le coqueteé al mesero para conseguir algo gratis.",p:"1 trago",c:"¿Funcionó? La honestidad es obligatoria aquí."},
+  {t:"envié un mensaje que lamenté profundamente al día siguiente.",p:"1 trago",c:"Describe el nivel de arrepentimiento del 1 al 10."},
+  {t:"mentí en una app de citas sobre algo importante.",p:"2 tragos",c:"¿Sobre qué fue? ¿Edad, altura, trabajo...?"},
+  {t:"tuve una noche de una sola vez que nunca le conté a nadie.",p:"2 tragos",c:"Solo di en qué ciudad fue. Eso es todo lo que pedimos."},
+  {t:"me enamoré de alguien completamente equivocado para mí.",p:"1 trago",c:"¿Por qué era tan mala idea? Un solo detalle."},
+  {t:"fingí que mi celular murió para no responder a alguien.",p:"1 trago",c:"¿A qué tipo de persona le hacías ghosting?"},
+  {t:"canté karaoke completamente en serio creyendo que canto muy bien.",p:"1 trago",c:"Tienes que cantar 10 segundos de tu canción ahora."},
+  {t:"lloré viendo una película o serie siendo mayor de 20 años.",p:"1 trago",c:"¿Cuál película y en qué escena exacta?"},
+  {t:"inventé tener novio para que alguien dejara de coquetearme.",p:"1 trago",c:"¿Qué tan elaborada fue la historia del novio falso?"},
+  {t:"comí pizza fría a las 3am después de una noche de fiesta.",p:"1 trago",c:"¿Qué tan buena estaba en ese momento?"},
+  {t:"pasé un día completo en pijama sin bañarme sin remordimientos.",p:"1 trago",c:"¿Cuál es tu récord de días consecutivos?"},
+  {t:"me tomé una selfie en el baño de un lugar muy elegante.",p:"1 trago",c:"¿Cuál fue el baño más lujoso de tu historial?"},
+  {t:"terminé una relación por mensaje de texto o WhatsApp.",p:"2 tragos",c:"¿Fue lo correcto o todavía tienes culpa?"},
+  {t:"viajé a otro país sin decirle a mi mamá a dónde iba realmente.",p:"2 tragos",c:"¿A dónde fuiste y qué le dijiste que ibas a hacer?"},
+  {t:"le dije a alguien que su ex era horrible cuando en secreto lo encontraba atractivo.",p:"2 tragos",c:"La novia puede preguntar de quién hablas."},
+  {t:"guardé un secreto de una despedida que prometí nunca revelar.",p:"3 tragos",c:"Sin detalles. Solo di: ¿el secreto sigue intacto?"},
+  {t:"hice algo en esta despedida que ya me arrepiento un poco.",p:"3 tragos",c:"¡Ya es suficiente confesión! Salud a todas."},
+];
+
+const AVS = ['av0','av1','av2','av3','av4','av5','av6','av7'];
+function initials(n){ return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function go(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); document.getElementById(id).classList.add('on'); window.scrollTo(0,0); }
+
+const socket = io();
+let myName = '', isHost = false, currentRoom = null;
+
+function showCreate(){
+  myName = document.getElementById('inp-name').value.trim();
+  if(!myName){ document.getElementById('home-err').textContent='Escribe tu nombre primero'; return; }
+  document.getElementById('home-err').textContent='';
+  socket.emit('create-room', { name: myName });
+}
+
+function showJoin(){
+  myName = document.getElementById('inp-name').value.trim();
+  if(!myName){ document.getElementById('home-err').textContent='Escribe tu nombre primero'; return; }
+  document.getElementById('home-err').textContent='';
+  go('s-join');
+}
+
+function joinRoom(){
+  const code = document.getElementById('inp-code').value.trim().toUpperCase();
+  if(code.length!==4){ document.getElementById('join-err').textContent='El código tiene 4 letras'; return; }
+  socket.emit('join-room', { name: myName, code });
+}
+
+socket.on('room-created', ({ code }) => {
+  isHost = true;
+  document.getElementById('code-display').textContent = code;
+  go('s-lobby-host');
+});
+
+socket.on('join-ok', ({ code }) => {
+  isHost = false;
+  document.getElementById('guest-room-label').textContent = 'SALA ' + code;
+  go('s-lobby-guest');
+});
+
+socket.on('join-error', (msg) => {
+  document.getElementById('join-err').textContent = msg;
+});
+
+socket.on('room-update', (room) => {
+  currentRoom = room;
+  renderRoom(room);
+});
+
+function renderRoom(room){
+  if(room.phase === 'lobby'){
+    renderLobby(room); return;
+  }
+  if(room.phase === 'question'){ renderQuestion(room); return; }
+  if(room.phase === 'results'){ renderResults(room); return; }
+  if(room.phase === 'end'){ renderEnd(room); return; }
+}
+
+function renderPlist(room, elId){
+  document.getElementById(elId).innerHTML = room.players.map((p,i) => `
+    <div class="pitem">
+      <div class="av ${AVS[i%8]}">${initials(p.name)}</div>
+      <span class="pname">${p.name}</span>
+      ${p.name===room.hostName ? '<span class="host-tag">anfitriona</span>' : ''}
+    </div>`).join('');
+}
+
+function renderLobby(room){
+  renderPlist(room, 'host-plist');
+  renderPlist(room, 'guest-plist');
+  document.getElementById('host-pcount').textContent = room.players.length;
+  if(isHost && document.getElementById('s-lobby-host').classList.contains('on')) return;
+  if(isHost) go('s-lobby-host');
+  else if(document.getElementById('s-home').classList.contains('on')) return;
+}
+
+function renderQuestion(room){
+  go('s-question');
+  const q = QUESTIONS[room.currentQ];
+  document.getElementById('q-text').textContent = q.t;
+  document.getElementById('q-pen').textContent = '🥂 Quien sí lo hizo toma ' + q.p;
+  document.getElementById('q-drinks').textContent = room.totalDrinks + ' tragos';
+  document.getElementById('q-prog').style.width = (room.currentQ/20*100) + '%';
+  document.getElementById('q-num').textContent = 'PREGUNTA ' + String(room.currentQ+1).padStart(2,'0');
+  document.getElementById('q-of').textContent = (room.currentQ+1) + ' de 20';
+
+  const myVote = room.votes[myName];
+  const voteArea = document.getElementById('vote-area');
+  if(myVote !== undefined){
+    voteArea.innerHTML = `<div class="voted-msg">✓ Voto registrado — esperando a las demás...</div>`;
+  } else {
+    voteArea.innerHTML = `<div class="vbtns">
+      <button class="vbtn vbtn-y" onclick="castVote(true)">✓ Sí lo hice</button>
+      <button class="vbtn vbtn-n" onclick="castVote(false)">✗ Nunca</button>
+    </div>`;
+  }
+
+  document.getElementById('vote-chips').innerHTML = room.players.map(p => {
+    const v = room.votes[p.name];
+    if(v===true) return `<span class="chip c-yes">✓ ${p.name}</span>`;
+    if(v===false) return `<span class="chip c-no">✗ ${p.name}</span>`;
+    return `<span class="chip c-wait">⏳ ${p.name}</span>`;
+  }).join('');
+
+  document.getElementById('host-next-q').style.display = 'none';
+}
+
+function renderResults(room){
+  go('s-results');
+  const q = QUESTIONS[room.currentQ];
+  document.getElementById('r-q-text').textContent = q.t;
+  document.getElementById('r-drinks').textContent = room.totalDrinks + ' tragos';
+  document.getElementById('r-prog').style.width = (room.currentQ/20*100) + '%';
+
+  const yes = room.players.filter(p => room.votes[p.name]===true);
+  document.getElementById('r-confess').innerHTML = yes.length > 0
+    ? `<strong>${yes.map(p=>p.name).join(', ')}</strong> dij${yes.length>1?'eron':'o'} que sí.<br>${q.c}`
+    : 'Nadie lo hizo esta vez. ¡Siguen siendo unas santas!';
+
+  document.getElementById('r-chips').innerHTML = room.players.map(p => {
+    const v = room.votes[p.name];
+    return `<span class="chip ${v?'c-yes':'c-no'}">${v?'✓':'✗'} ${p.name}</span>`;
+  }).join('');
+
+  const maxS = Math.max(...room.players.map(p=>p.score), 1);
+  const sorted = [...room.players].sort((a,b)=>b.score-a.score);
+  document.getElementById('r-scores').innerHTML = sorted.map(p => `
+    <div class="srow">
+      <span class="sname">${p.name}</span>
+      <div class="sbar-w"><div class="sbar" style="width:${Math.round(p.score/maxS*100)}%"></div></div>
+      <span class="sn">${p.score}</span>
+    </div>`).join('');
+
+  const isLast = room.currentQ >= 19;
+  if(isHost){
+    document.getElementById('r-host-next').style.display = 'block';
+    document.getElementById('r-waiting').style.display = 'none';
+    document.getElementById('r-next-lbl').textContent = isLast ? '¡Ver resultado final! 🏆' : 'Siguiente pregunta →';
+  } else {
+    document.getElementById('r-host-next').style.display = 'none';
+    document.getElementById('r-waiting').style.display = 'block';
+  }
+}
+
+function renderEnd(room){
+  go('s-end');
+  const sorted = [...room.players].sort((a,b)=>b.score-a.score);
+  const w = sorted[0];
+  document.getElementById('end-winner').textContent = w.name;
+  document.getElementById('end-wscore').textContent = w.score + ' respuestas de sí';
+  document.getElementById('end-sub').textContent = `20 rondas · ${room.totalDrinks} tragos en total · ${w.name} se lleva la corona 👑`;
+  const ranks = ['🥇','🥈','🥉','4º','5º','6º','7º','8º'];
+  document.getElementById('end-final').innerHTML = sorted.map((p,i) => `
+    <div class="frow">
+      <span class="frank">${ranks[i]}</span>
+      <span class="fname">${p.name}</span>
+      <span class="fn">${p.score} síes</span>
+    </div>`).join('');
+}
+
+function startGame(){ socket.emit('start-game'); }
+function castVote(v){ socket.emit('cast-vote', { voted: v }); }
+function nextQ(){ socket.emit('next-question'); }
+
+document.getElementById('inp-code').addEventListener('input', function(){ this.value = this.value.toUpperCase(); });
+</script>
+</body>
+</html>
